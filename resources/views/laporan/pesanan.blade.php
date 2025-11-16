@@ -37,12 +37,12 @@
             <table class="table table-bordered table-striped align-middle">
                 <thead class="table-primary">
                     <tr>
-                        <th>No</th>
-                        <th>Tanggal</th>
-                        <th>Pelanggan</th>
-                        <th>Menu</th>
-                        <th>Jumlah</th>
-                        <th>Status</th>
+                        <th width="5%">No</th>
+                        <th width="15%">Tanggal</th>
+                        <th width="20%">Pelanggan</th>
+                        <th width="35%">Detail Menu</th>
+                        <th width="15%">Total</th>
+                        <th width="10%">Status</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -50,9 +50,22 @@
                         <tr>
                             <td>{{ $loop->iteration }}</td>
                             <td>{{ \Carbon\Carbon::parse($psn->created_at)->format('d/m/Y H:i') }}</td>
-                            <td>{{ $psn->pelanggan->namapelanggan ?? '-' }}</td>
-                            <td>{{ $psn->menu->namamenu ?? '-' }}</td>
-                            <td>{{ $psn->jumlah }}</td>
+                            <td>
+                                <strong>{{ $psn->pelanggan->namapelanggan ?? '-' }}</strong><br>
+                                <small class="text-muted">{{ $psn->user->namauser ?? $psn->user->name ?? 'Admin' }}</small>
+                            </td>
+                            <td>
+                                @foreach($psn->items as $item)
+                                    <div class="mb-1">
+                                        <span class="badge bg-secondary">{{ $item['jumlah'] }}x</span>
+                                        {{ $item['menu'] }}
+                                        <small class="text-muted">@ Rp {{ number_format($item['harga'], 0, ',', '.') }}</small>
+                                    </div>
+                                @endforeach
+                            </td>
+                            <td>
+                                <strong class="text-primary">Rp {{ number_format($psn->total, 0, ',', '.') }}</strong>
+                            </td>
                             <td>
                                 @if($psn->transaksi)
                                     <span class="badge bg-success">Sudah Bayar</span>

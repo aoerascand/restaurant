@@ -3,7 +3,7 @@
 @section('content')
 <div class="container py-4">
     <div class="card shadow-sm border-0">
-        <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+        <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
             <h5 class="mb-0"><i class="fas fa-receipt me-2"></i>Laporan Transaksi</h5>
         </div>
         <div class="card-body">
@@ -37,11 +37,12 @@
             <table class="table table-bordered table-striped align-middle">
                 <thead class="table-success">
                     <tr>
-                        <th>No</th>
-                        <th>Tanggal</th>
-                        <th>Pelanggan</th>
-                        <th>Total</th>
-                        <th>Status</th>
+                        <th width="5%">No</th>
+                        <th width="15%">Tanggal</th>
+                        <th width="20%">Pelanggan</th>
+                        <th width="35%">Detail Menu</th>
+                        <th width="15%">Total</th>
+                        <th width="10%">Status</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -49,8 +50,22 @@
                         <tr>
                             <td>{{ $loop->iteration }}</td>
                             <td>{{ \Carbon\Carbon::parse($trx->created_at)->format('d/m/Y H:i') }}</td>
-                            <td>{{ $trx->pesanan->pelanggan->namapelanggan ?? '-' }}</td>
-                            <td>Rp {{ number_format($trx->total, 0, ',', '.') }}</td>
+                            <td>
+                                <strong>{{ $trx->pelanggan->namapelanggan ?? '-' }}</strong><br>
+                                <small class="text-muted">{{ $trx->user->namauser ?? $trx->user->name ?? 'Admin' }}</small>
+                            </td>
+                            <td>
+                                @foreach($trx->items as $item)
+                                    <div class="mb-1">
+                                        <span class="badge bg-secondary">{{ $item['jumlah'] }}x</span>
+                                        {{ $item['menu'] }}
+                                        <small class="text-muted">@ Rp {{ number_format($item['harga'], 0, ',', '.') }}</small>
+                                    </div>
+                                @endforeach
+                            </td>
+                            <td>
+                                <strong class="text-primary">Rp {{ number_format($trx->total, 0, ',', '.') }}</strong>
+                            </td>
                             <td>
                                 <span class="badge bg-{{ $trx->status == 'lunas' ? 'success' : 'warning' }}">
                                     {{ ucfirst($trx->status) }}

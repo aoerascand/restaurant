@@ -51,7 +51,7 @@ class LaporanController extends Controller
      */
     public function transaksi(Request $request)
     {
-        $query = Transaksi::with(['pesanan.menu', 'pesanan.pelanggan']);
+        $query = Transaksi::with(['pesanan.menu', 'pesanan.pelanggan', 'pesanan.user']);
         
         if ($request->filled('start_date')) {
             $query->whereDate('created_at', '>=', $request->start_date);
@@ -61,7 +61,46 @@ class LaporanController extends Controller
             $query->whereDate('created_at', '<=', $request->end_date);
         }
 
-        $transaksis = $query->get();
+        $allTransaksis = $query->orderBy('created_at', 'desc')->get();
+        
+        // Group transaksi berdasarkan pelanggan, user, dan waktu (sampai menit)
+        $groupedTransaksis = $allTransaksis->groupBy(function($item) {
+            if (!$item->pesanan) {
+                return 'no-pesanan-' . $item->idtransaksi;
+            }
+            return $item->pesanan->idpelanggan . '-' . 
+                   $item->pesanan->iduser . '-' . 
+                   $item->created_at->format('Y-m-d H:i');
+        });
+        
+        // Buat array untuk ditampilkan (satu baris per grup)
+        $transaksis = $groupedTransaksis->map(function($group) {
+            $firstTransaksi = $group->first();
+            $totalGrup = $group->sum('total');
+            // Cari transaksi yang memiliki bayar > total (transaksi utama)
+            $bayarGrup = $group->filter(function($t) { 
+                return $t->bayar > $t->total; 
+            })->first()->bayar ?? $firstTransaksi->bayar;
+            
+            return (object) [
+                'idtransaksi' => $firstTransaksi->idtransaksi,
+                'created_at' => $firstTransaksi->created_at,
+                'pelanggan' => $firstTransaksi->pesanan->pelanggan ?? null,
+                'user' => $firstTransaksi->pesanan->user ?? null,
+                'total' => $totalGrup,
+                'bayar' => $bayarGrup,
+                'status' => $firstTransaksi->status ?? 'lunas',
+                'items' => $group->map(function($t) {
+                    return [
+                        'menu' => $t->pesanan->menu->namamenu ?? '-',
+                        'jumlah' => $t->pesanan->jumlah ?? 0,
+                        'harga' => $t->pesanan->menu->harga ?? 0,
+                        'subtotal' => $t->total
+                    ];
+                })
+            ];
+        })->values();
+        
         $total = $transaksis->sum('total');
 
         return view('laporan.transaksi', compact('transaksis', 'total'));
@@ -72,7 +111,7 @@ class LaporanController extends Controller
      */
     public function pesanan(Request $request)
     {
-        $query = Pesanan::with(['menu', 'pelanggan', 'transaksi']);
+        $query = Pesanan::with(['menu', 'pelanggan', 'transaksi', 'user']);
         
         if ($request->filled('start_date')) {
             $query->whereDate('created_at', '>=', $request->start_date);
@@ -82,7 +121,40 @@ class LaporanController extends Controller
             $query->whereDate('created_at', '<=', $request->end_date);
         }
 
-        $pesanans = $query->get();
+        $allPesanans = $query->orderBy('created_at', 'desc')->get();
+        
+        // Group pesanan berdasarkan pelanggan, user, dan waktu (sampai menit)
+        $groupedPesanans = $allPesanans->groupBy(function($item) {
+            return $item->idpelanggan . '-' . 
+                   $item->iduser . '-' . 
+                   $item->created_at->format('Y-m-d H:i');
+        });
+        
+        // Buat array untuk ditampilkan (satu baris per grup)
+        $pesanans = $groupedPesanans->map(function($group) {
+            $firstPesanan = $group->first();
+            $hasTransaksi = $group->first()->transaksi !== null;
+            
+            return (object) [
+                'idpesanan' => $firstPesanan->idpesanan,
+                'created_at' => $firstPesanan->created_at,
+                'pelanggan' => $firstPesanan->pelanggan,
+                'user' => $firstPesanan->user,
+                'transaksi' => $hasTransaksi,
+                'items' => $group->map(function($p) {
+                    return [
+                        'menu' => $p->menu->namamenu ?? '-',
+                        'jumlah' => $p->jumlah ?? 0,
+                        'harga' => $p->menu->harga ?? 0,
+                        'subtotal' => ($p->menu->harga ?? 0) * ($p->jumlah ?? 0)
+                    ];
+                }),
+                'total' => $group->sum(function($p) {
+                    return ($p->menu->harga ?? 0) * ($p->jumlah ?? 0);
+                })
+            ];
+        })->values();
+        
         $total_pesanan = $pesanans->count();
         $total_belum_bayar = $pesanans->filter(function($pesanan) {
             return !$pesanan->transaksi;
@@ -98,7 +170,7 @@ class LaporanController extends Controller
     {
         switch ($type) {
             case 'transaksi':
-                $query = Transaksi::with(['pesanan.menu', 'pesanan.pelanggan']);
+                $query = Transaksi::with(['pesanan.menu', 'pesanan.pelanggan', 'pesanan.user']);
                 
                 if ($request->filled('start_date')) {
                     $query->whereDate('created_at', '>=', $request->start_date);
@@ -108,7 +180,45 @@ class LaporanController extends Controller
                     $query->whereDate('created_at', '<=', $request->end_date);
                 }
 
-                $transaksis = $query->get();
+                $allTransaksis = $query->orderBy('created_at', 'desc')->get();
+                
+                // Group transaksi berdasarkan pelanggan, user, dan waktu (sampai menit)
+                $groupedTransaksis = $allTransaksis->groupBy(function($item) {
+                    if (!$item->pesanan) {
+                        return 'no-pesanan-' . $item->idtransaksi;
+                    }
+                    return $item->pesanan->idpelanggan . '-' . 
+                           $item->pesanan->iduser . '-' . 
+                           $item->created_at->format('Y-m-d H:i');
+                });
+                
+                // Buat array untuk ditampilkan (satu baris per grup)
+                $transaksis = $groupedTransaksis->map(function($group) {
+                    $firstTransaksi = $group->first();
+                    $totalGrup = $group->sum('total');
+                    $bayarGrup = $group->filter(function($t) { 
+                        return $t->bayar > $t->total; 
+                    })->first()->bayar ?? $firstTransaksi->bayar;
+                    
+                    return (object) [
+                        'idtransaksi' => $firstTransaksi->idtransaksi,
+                        'created_at' => $firstTransaksi->created_at,
+                        'pelanggan' => $firstTransaksi->pesanan->pelanggan ?? null,
+                        'user' => $firstTransaksi->pesanan->user ?? null,
+                        'total' => $totalGrup,
+                        'bayar' => $bayarGrup,
+                        'status' => $firstTransaksi->status ?? 'lunas',
+                        'items' => $group->map(function($t) {
+                            return [
+                                'menu' => $t->pesanan->menu->namamenu ?? '-',
+                                'jumlah' => $t->pesanan->jumlah ?? 0,
+                                'harga' => $t->pesanan->menu->harga ?? 0,
+                                'subtotal' => $t->total
+                            ];
+                        })
+                    ];
+                })->values();
+                
                 $total = $transaksis->sum('total');
                 
                 $pdf = Pdf::loadView('laporan.pdf.transaksi', compact('transaksis', 'total'));
@@ -117,7 +227,7 @@ class LaporanController extends Controller
                 break;
                 
             case 'pesanan':
-                $query = Pesanan::with(['menu', 'pelanggan', 'transaksi']);
+                $query = Pesanan::with(['menu', 'pelanggan', 'transaksi', 'user']);
                 
                 if ($request->filled('start_date')) {
                     $query->whereDate('created_at', '>=', $request->start_date);
@@ -127,7 +237,39 @@ class LaporanController extends Controller
                     $query->whereDate('created_at', '<=', $request->end_date);
                 }
 
-                $pesanans = $query->get();
+                $allPesanans = $query->orderBy('created_at', 'desc')->get();
+                
+                // Group pesanan berdasarkan pelanggan, user, dan waktu (sampai menit)
+                $groupedPesanans = $allPesanans->groupBy(function($item) {
+                    return $item->idpelanggan . '-' . 
+                           $item->iduser . '-' . 
+                           $item->created_at->format('Y-m-d H:i');
+                });
+                
+                // Buat array untuk ditampilkan (satu baris per grup)
+                $pesanans = $groupedPesanans->map(function($group) {
+                    $firstPesanan = $group->first();
+                    $hasTransaksi = $group->first()->transaksi !== null;
+                    
+                    return (object) [
+                        'idpesanan' => $firstPesanan->idpesanan,
+                        'created_at' => $firstPesanan->created_at,
+                        'pelanggan' => $firstPesanan->pelanggan,
+                        'user' => $firstPesanan->user,
+                        'transaksi' => $hasTransaksi,
+                        'items' => $group->map(function($p) {
+                            return [
+                                'menu' => $p->menu->namamenu ?? '-',
+                                'jumlah' => $p->jumlah ?? 0,
+                                'harga' => $p->menu->harga ?? 0,
+                                'subtotal' => ($p->menu->harga ?? 0) * ($p->jumlah ?? 0)
+                            ];
+                        }),
+                        'total' => $group->sum(function($p) {
+                            return ($p->menu->harga ?? 0) * ($p->jumlah ?? 0);
+                        })
+                    ];
+                })->values();
                 
                 $pdf = Pdf::loadView('laporan.pdf.pesanan', compact('pesanans'));
                 $pdf->setPaper('A4', 'landscape');
@@ -146,7 +288,7 @@ class LaporanController extends Controller
     {
         switch ($type) {
             case 'transaksi':
-                $query = Transaksi::with(['pesanan.menu', 'pesanan.pelanggan']);
+                $query = Transaksi::with(['pesanan.menu', 'pesanan.pelanggan', 'pesanan.user']);
                 
                 if ($request->filled('start_date')) {
                     $query->whereDate('created_at', '>=', $request->start_date);
@@ -156,7 +298,45 @@ class LaporanController extends Controller
                     $query->whereDate('created_at', '<=', $request->end_date);
                 }
 
-                $transaksis = $query->get();
+                $allTransaksis = $query->orderBy('created_at', 'desc')->get();
+                
+                // Group transaksi berdasarkan pelanggan, user, dan waktu (sampai menit)
+                $groupedTransaksis = $allTransaksis->groupBy(function($item) {
+                    if (!$item->pesanan) {
+                        return 'no-pesanan-' . $item->idtransaksi;
+                    }
+                    return $item->pesanan->idpelanggan . '-' . 
+                           $item->pesanan->iduser . '-' . 
+                           $item->created_at->format('Y-m-d H:i');
+                });
+                
+                // Buat array untuk ditampilkan (satu baris per grup)
+                $transaksis = $groupedTransaksis->map(function($group) {
+                    $firstTransaksi = $group->first();
+                    $totalGrup = $group->sum('total');
+                    $bayarGrup = $group->filter(function($t) { 
+                        return $t->bayar > $t->total; 
+                    })->first()->bayar ?? $firstTransaksi->bayar;
+                    
+                    return (object) [
+                        'idtransaksi' => $firstTransaksi->idtransaksi,
+                        'created_at' => $firstTransaksi->created_at,
+                        'pelanggan' => $firstTransaksi->pesanan->pelanggan ?? null,
+                        'user' => $firstTransaksi->pesanan->user ?? null,
+                        'total' => $totalGrup,
+                        'bayar' => $bayarGrup,
+                        'status' => $firstTransaksi->status ?? 'lunas',
+                        'items' => $group->map(function($t) {
+                            return [
+                                'menu' => $t->pesanan->menu->namamenu ?? '-',
+                                'jumlah' => $t->pesanan->jumlah ?? 0,
+                                'harga' => $t->pesanan->menu->harga ?? 0,
+                                'subtotal' => $t->total
+                            ];
+                        })
+                    ];
+                })->values();
+                
                 $total = $transaksis->sum('total');
                 
                 $pdf = Pdf::loadView('laporan.pdf.transaksi', compact('transaksis', 'total'));
@@ -165,7 +345,7 @@ class LaporanController extends Controller
                 break;
                 
             case 'pesanan':
-                $query = Pesanan::with(['menu', 'pelanggan', 'transaksi']);
+                $query = Pesanan::with(['menu', 'pelanggan', 'transaksi', 'user']);
                 
                 if ($request->filled('start_date')) {
                     $query->whereDate('created_at', '>=', $request->start_date);
@@ -175,7 +355,39 @@ class LaporanController extends Controller
                     $query->whereDate('created_at', '<=', $request->end_date);
                 }
 
-                $pesanans = $query->get();
+                $allPesanans = $query->orderBy('created_at', 'desc')->get();
+                
+                // Group pesanan berdasarkan pelanggan, user, dan waktu (sampai menit)
+                $groupedPesanans = $allPesanans->groupBy(function($item) {
+                    return $item->idpelanggan . '-' . 
+                           $item->iduser . '-' . 
+                           $item->created_at->format('Y-m-d H:i');
+                });
+                
+                // Buat array untuk ditampilkan (satu baris per grup)
+                $pesanans = $groupedPesanans->map(function($group) {
+                    $firstPesanan = $group->first();
+                    $hasTransaksi = $group->first()->transaksi !== null;
+                    
+                    return (object) [
+                        'idpesanan' => $firstPesanan->idpesanan,
+                        'created_at' => $firstPesanan->created_at,
+                        'pelanggan' => $firstPesanan->pelanggan,
+                        'user' => $firstPesanan->user,
+                        'transaksi' => $hasTransaksi,
+                        'items' => $group->map(function($p) {
+                            return [
+                                'menu' => $p->menu->namamenu ?? '-',
+                                'jumlah' => $p->jumlah ?? 0,
+                                'harga' => $p->menu->harga ?? 0,
+                                'subtotal' => ($p->menu->harga ?? 0) * ($p->jumlah ?? 0)
+                            ];
+                        }),
+                        'total' => $group->sum(function($p) {
+                            return ($p->menu->harga ?? 0) * ($p->jumlah ?? 0);
+                        })
+                    ];
+                })->values();
                 
                 $pdf = Pdf::loadView('laporan.pdf.pesanan', compact('pesanans'));
                 $pdf->setPaper('A4', 'landscape');

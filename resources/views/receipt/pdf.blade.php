@@ -71,11 +71,10 @@
 </head>
 <body>
     <div class="header">
-        <div class="title">WARYUL</div>
-        <div class="subtitle">Restaurant</div>
+        <div class="title">Restaurant</div>
         <div class="info">
-            Jl. Restoran No. 123, Kota<br>
-            Telp: (021) 1234-5678
+            Jl. PalangBiru No. 13, Jakarta timur<br>
+            Telp: (021) 9865-0987
         </div>
     </div>
 
@@ -101,37 +100,56 @@
             <span>Pelanggan:</span>
             <span>{{ $transaksi->pesanan->pelanggan->namapelanggan }}</span>
         </div>
-        <div class="row">
-            <span>Menu:</span>
-            <span>{{ $transaksi->pesanan->menu->namamenu }}</span>
+        
+        @php
+            // Pastikan relatedTransaksis tidak kosong (fallback ke transaksi utama)
+            if ($relatedTransaksis->isEmpty()) {
+                $relatedTransaksis = collect([$transaksi]);
+            }
+            
+            // Hitung total dari semua transaksi terkait
+            $totalSemua = 0;
+            $bayarSemua = $transaksi->bayar; // Default ke transaksi utama
+            foreach($relatedTransaksis as $t) {
+                $totalSemua += $t->total;
+                // Ambil bayar dari transaksi utama (yang memiliki bayar penuh)
+                if ($t->idtransaksi == $transaksi->idtransaksi || $t->bayar > $t->total) {
+                    $bayarSemua = $t->bayar;
+                }
+            }
+            $kembalianSemua = $bayarSemua - $totalSemua;
+        @endphp
+        
+        <div style="margin-top: 10px; margin-bottom: 5px;">
+            <strong>Daftar Menu:</strong>
         </div>
-        <div class="row">
-            <span>Jumlah:</span>
-            <span>{{ $transaksi->pesanan->jumlah }}x</span>
+        @foreach($relatedTransaksis as $t)
+        <div style="margin-bottom: 8px; padding-left: 10px; border-left: 2px solid #ccc;">
+            <div class="row">
+                <span>{{ $t->pesanan->menu->namamenu }}</span>
+                <span>{{ $t->pesanan->jumlah }}x</span>
+            </div>
+            <div class="row" style="font-size: 10px; color: #666;">
+                <span>@ Rp {{ number_format($t->pesanan->menu->harga, 0, ',', '.') }}</span>
+                <span>Rp {{ number_format($t->total, 0, ',', '.') }}</span>
+            </div>
         </div>
-        <div class="row">
-            <span>Harga Satuan:</span>
-            <span>Rp {{ number_format($transaksi->pesanan->menu->harga, 0, ',', '.') }}</span>
-        </div>
+        @endforeach
     </div>
 
     <div class="section">
         <div class="section-title">RINCIAN PEMBAYARAN</div>
-        <div class="row">
-            <span>Subtotal:</span>
-            <span>Rp {{ number_format($transaksi->pesanan->menu->harga * $transaksi->pesanan->jumlah, 0, ',', '.') }}</span>
-        </div>
         <div class="row total">
             <span>TOTAL:</span>
-            <span>Rp {{ number_format($transaksi->total, 0, ',', '.') }}</span>
+            <span>Rp {{ number_format($totalSemua, 0, ',', '.') }}</span>
         </div>
         <div class="row">
             <span>Bayar:</span>
-            <span>Rp {{ number_format($transaksi->bayar, 0, ',', '.') }}</span>
+            <span>Rp {{ number_format($bayarSemua, 0, ',', '.') }}</span>
         </div>
         <div class="row">
             <span>Kembalian:</span>
-            <span>Rp {{ number_format($transaksi->bayar - $transaksi->total, 0, ',', '.') }}</span>
+            <span>Rp {{ number_format($kembalianSemua, 0, ',', '.') }}</span>
         </div>
         <div class="row">
             <span>Status:</span>

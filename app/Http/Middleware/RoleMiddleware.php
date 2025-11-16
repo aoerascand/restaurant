@@ -15,16 +15,9 @@ class RoleMiddleware
      */
     public function handle(Request $request, Closure $next, ...$roles): Response
     {
-        if (!auth()->check()) {
-            return redirect()->route('login');
+       if (!in_array($request->user()->role, $roles)) {
+            abort(403, 'Unauthorized');
         }
-
-        $userRole = auth()->user()->role;
-        
-        if (!in_array($userRole, $roles)) {
-            abort(403, 'Unauthorized access. Insufficient permissions.');
-        }
-
         return $next($request);
     }
 }

@@ -2,7 +2,7 @@
 
 @section('content')
 <div class="container py-4">
-    <div class="card-header bg-success text-white">
+    <div class="card-header bg-secondary text-white">
         <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Dashboard Laporan</h5>
     </div>
     <div class="card-body">

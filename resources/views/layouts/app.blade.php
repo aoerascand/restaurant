@@ -14,66 +14,88 @@
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     
-    <style>
+   <style>
     body {
-        font-family: Arial, sans-serif;
-        background-color: #f8f9fa;
+        font-family: 'Poppins', sans-serif;
+        background-color: #f4f6f9;
     }
+
+    /* Sidebar */
     .sidebar {
         min-height: 100vh;
-        background-color: #343a40;
+        background-color: #212529;
         padding-top: 20px;
+        box-shadow: 2px 0 6px rgba(0,0,0,0.1);
     }
+
     .sidebar .nav-link {
-        color: #fff;
-        padding: 10px 15px;
-        margin: 2px 10px;
-        border-radius: 4px;
+        color: #e9ecef;
+        padding: 10px 18px;
+        margin: 4px 10px;
+        border-radius: 6px;
+        font-weight: 500;
+        transition: 0.2s;
     }
+
     .sidebar .nav-link:hover {
-        background-color: #495057;
+        background-color: #343a40;
         color: #fff;
     }
+
     .sidebar .nav-link.active {
-        background-color: #007bff;
+        background-color: #0d6efd;
         color: #fff;
+        box-shadow: 0 2px 6px rgba(13, 110, 253, 0.3);
     }
-    .main-content {
-        padding: 20px;
-        background-color: #f8f9fa;
-    }
+
+    /* Navbar */
     .navbar {
-        background-color: #343a40 !important;
+        background-color: #212529 !important;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.1);
     }
+
     .navbar-brand {
+        font-weight: 600;
+        font-size: 20px;
         color: #fff !important;
-        font-weight: bold;
     }
+
     .navbar-nav .nav-link {
         color: #fff !important;
+        font-weight: 500;
     }
+
+    /* Main content */
+    .main-content {
+        padding: 25px;
+    }
+
+    /* Card Style */
     .card {
-        border: 1px solid #dee2e6;
-        border-radius: 4px;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        border: 1px solid #e1e1e1;
+        border-radius: 8px;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.06);
     }
+
     .card-header {
         background-color: #f8f9fa;
-        border-bottom: 1px solid #dee2e6;
-        font-weight: bold;
+        border-bottom: 1px solid #e1e1e1;
+        font-weight: 600;
     }
-    .btn {
-        border-radius: 4px;
+
+    /* Input focus */
+    .form-control:focus {
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 0.2rem rgba(13,110,253,0.25);
     }
+
+    /* Table header */
     .table thead th {
-        background-color: #f8f9fa;
+        background-color: #f1f3f5;
         border-bottom: 2px solid #dee2e6;
     }
-    .form-control:focus {
-        border-color: #007bff;
-        box-shadow: 0 0 0 0.2rem rgba(0,123,255,0.25);
-    }
 </style>
+
 
 </head>
 <body>
@@ -82,7 +104,7 @@
         <nav class="navbar navbar-expand-lg navbar-dark">
             <div class="container-fluid">
                 <a class="navbar-brand" href="{{ route('dashboard') }}">
-                    WARYUL
+                    Restaurant
                 </a>
                 
                 <div class="navbar-nav ms-auto">

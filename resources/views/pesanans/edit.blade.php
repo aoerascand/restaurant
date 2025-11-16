@@ -1,123 +1,204 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card">
-                <div class="card-header">
-                    <h4 class="mb-0">Edit Data Pesanan</h4>
+<div class="container py-4">
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="fas fa-edit me-2"></i>Edit Pesanan</h5>
+        </div>
+        <div class="card-body">
+            @if(session('error'))
+                <div class="alert alert-danger">{{ session('error') }}</div>
+            @endif
+
+            <form action="{{ route('pesanans.update', $pesanan) }}" method="POST" id="formPesanan">
+                @csrf
+                @method('PUT')
+                
+                <div class="mb-3">
+                    <label for="idpelanggan" class="form-label">Pelanggan</label>
+                    <select name="idpelanggan" id="idpelanggan" class="form-select @error('idpelanggan') is-invalid @enderror" required>
+                        <option value="">-- Pilih Pelanggan --</option>
+                        @foreach($pelanggans as $pelanggan)
+                            <option value="{{ $pelanggan->idpelanggan }}" 
+                                {{ old('idpelanggan', $pesanan->idpelanggan) == $pelanggan->idpelanggan ? 'selected' : '' }}>
+                                {{ $pelanggan->namapelanggan }} - {{ $pelanggan->nohp }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('idpelanggan')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
 
-                <div class="card-body">
-                    <form action="{{ route('pesanans.update', $pesanan) }}" method="POST">
-                        @csrf
-                        @method('PUT')
+                <hr>
+                <h6 class="mb-3">Daftar Menu Pesanan</h6>
 
-                        <div class="mb-3">
-                            <label for="idmenu" class="form-label">Pilih Menu</label>
-                            <select class="form-select @error('idmenu') is-invalid @enderror" 
-                                    id="idmenu" name="idmenu" required>
-                                <option value="">-- Pilih Script --</option>
-                                @foreach($menus as $menu)
-                                    <option value="{{ $menu->idmenu }}" 
-                                            data-harga="{{ $menu->harga }}"
-                                            {{ old('idmenu', $pesanan->idmenu) == $menu->idmenu ? 'selected' : '' }}>
-                                        {{ $menu->namamenu }} - Rp {{ number_format($menu->harga, 0, ',', '.') }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('idmenu')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="idpelanggan" class="form-label">Pilih Pelanggan</label>
-                            <select class="form-select @error('idpelanggan') is-invalid @enderror" 
-                                    id="idpelanggan" name="idpelanggan" required>
-                                <option value="">-- Pilih Pelanggan --</option>
-                                @foreach($pelanggans as $pelanggan)
-                                    <option value="{{ $pelanggan->idpelanggan }}" 
-                                            {{ old('idpelanggan', $pesanan->idpelanggan) == $pelanggan->idpelanggan ? 'selected' : '' }}>
-                                        {{ $pelanggan->namapelanggan }} - {{ $pelanggan->nohp }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('idpelanggan')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="jumlah" class="form-label">Jumlah</label>
-                            <input type="number" class="form-control @error('jumlah') is-invalid @enderror" 
-                                   id="jumlah" name="jumlah" value="{{ old('jumlah', $pesanan->jumlah) }}" 
-                                   min="1" required onchange="calculateTotal()">
-                            @error('jumlah')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="mb-3">
-                            <div class="alert alert-info">
-                                <label class="form-label"><strong>Total Harga:</strong></label>
-                                <div id="total-harga" class="fs-5 text-primary">Rp 0</div>
+                <div id="pesanan-container">
+                    @foreach($relatedPesanans as $index => $relatedPesanan)
+                    <div class="pesanan-item mb-3 border p-3 rounded">
+                        <input type="hidden" name="pesanan[{{ $index }}][idpesanan]" value="{{ $relatedPesanan->idpesanan }}">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <label class="form-label">Menu</label>
+                                <select name="pesanan[{{ $index }}][idmenu]" class="form-select menu-select" required>
+                                    <option value="">-- Pilih Menu --</option>
+                                    @foreach($menus as $menu)
+                                        <option value="{{ $menu->idmenu }}" 
+                                                data-harga="{{ $menu->harga }}"
+                                                {{ $relatedPesanan->idmenu == $menu->idmenu ? 'selected' : '' }}>
+                                            {{ $menu->namamenu }} - Rp {{ number_format($menu->harga, 0, ',', '.') }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Jumlah</label>
+                                <input type="number" name="pesanan[{{ $index }}][jumlah]" 
+                                       class="form-control jumlah-input" 
+                                       min="1" value="{{ $relatedPesanan->jumlah }}" required>
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end">
+                                <button type="button" class="btn btn-danger btn-remove w-100" 
+                                        {{ $relatedPesanans->count() <= 1 ? 'style=display:none;' : '' }}>
+                                    <i class="fas fa-trash"></i>
+                                </button>
                             </div>
                         </div>
-
-                        <div class="mb-3">
-                            <label for="iduser" class="form-label">Penanggung Jawab</label>
-                            <select class="form-select @error('iduser') is-invalid @enderror" 
-                                    id="iduser" name="iduser" required>
-                                <option value="">-- Pilih User --</option>
-                                <option value="{{ auth()->user()->id }}" {{ old('iduser', $pesanan->iduser) == auth()->user()->id ? 'selected' : '' }}>
-                                    {{ auth()->user()->namauser ?? auth()->user()->name }}
-                                </option>
-                            </select>
-                            @error('iduser')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
+                        <div class="row mt-2">
+                            <div class="col-12">
+                                <small class="text-muted">Subtotal: <span class="subtotal fw-bold">Rp 0</span></small>
+                            </div>
                         </div>
-
-                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
-                            <a href="{{ route('pesanans.index') }}" class="btn btn-secondary me-md-2">
-                                <i class="fas fa-arrow-left"></i> Kembali
-                            </a>
-                            <button type="submit" class="btn btn-primary">
-                                <i class="fas fa-save"></i> Update
-                            </button>
-                        </div>
-                    </form>
+                    </div>
+                    @endforeach
                 </div>
-            </div>
+
+                <button type="button" class="btn btn-success mb-3" id="btnTambahMenu">
+                    <i class="fas fa-plus me-1"></i>Tambah Menu Lain
+                </button>
+
+                <div class="alert alert-info">
+                    <strong>Total Keseluruhan: <span id="total-keseluruhan" class="fs-5 text-primary">Rp 0</span></strong>
+                </div>
+
+                <hr>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-1"></i>Update Pesanan
+                    </button>
+                    <a href="{{ route('pesanans.index') }}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-1"></i>Kembali
+                    </a>
+                </div>
+            </form>
         </div>
     </div>
 </div>
 
 <script>
-function calculateTotal() {
-    const menuSelect = document.getElementById('idmenu');
-    const jumlahInput = document.getElementById('jumlah');
-    const totalElement = document.getElementById('total-harga');
-    
-    if (menuSelect.value && jumlahInput.value) {
-        const harga = parseInt(menuSelect.selectedOptions[0].getAttribute('data-harga'));
-        const jumlah = parseInt(jumlahInput.value);
-        const total = harga * jumlah;
-        totalElement.textContent = 'Rp ' + total.toLocaleString('id-ID');
-    } else {
-        totalElement.textContent = 'Rp 0';
+    let pesananIndex = {{ $relatedPesanans->count() }};
+
+    document.getElementById('btnTambahMenu').addEventListener('click', function() {
+        const container = document.getElementById('pesanan-container');
+        const newItem = document.createElement('div');
+        newItem.className = 'pesanan-item mb-3 border p-3 rounded';
+        newItem.innerHTML = `
+            <div class="row">
+                <div class="col-md-6">
+                    <label class="form-label">Menu</label>
+                    <select name="pesanan[${pesananIndex}][idmenu]" class="form-select menu-select" required>
+                        <option value="">-- Pilih Menu --</option>
+                        @foreach($menus as $menu)
+                            <option value="{{ $menu->idmenu }}" data-harga="{{ $menu->harga }}">
+                                {{ $menu->namamenu }} - Rp {{ number_format($menu->harga, 0, ',', '.') }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Jumlah</label>
+                    <input type="number" name="pesanan[${pesananIndex}][jumlah]" 
+                           class="form-control jumlah-input" min="1" value="1" required>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="button" class="btn btn-danger btn-remove w-100">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="row mt-2">
+                <div class="col-12">
+                    <small class="text-muted">Subtotal: <span class="subtotal fw-bold">Rp 0</span></small>
+                </div>
+            </div>
+        `;
+        container.appendChild(newItem);
+        pesananIndex++;
+        updateRemoveButtons();
+        attachCalculationListeners(newItem);
+        calculateAllTotals();
+    });
+
+    document.getElementById('pesanan-container').addEventListener('click', function(e) {
+        if (e.target.closest('.btn-remove')) {
+            e.target.closest('.pesanan-item').remove();
+            updateRemoveButtons();
+            calculateAllTotals();
+        }
+    });
+
+    function updateRemoveButtons() {
+        const items = document.querySelectorAll('.pesanan-item');
+        items.forEach((item) => {
+            const removeBtn = item.querySelector('.btn-remove');
+            if (items.length > 1) {
+                removeBtn.style.display = 'block';
+            } else {
+                removeBtn.style.display = 'none';
+            }
+        });
     }
-}
 
-// Event listeners
-document.getElementById('idmenu').addEventListener('change', calculateTotal);
-document.getElementById('jumlah').addEventListener('input', calculateTotal);
+    function calculateSubtotal(item) {
+        const select = item.querySelector('.menu-select');
+        const input = item.querySelector('.jumlah-input');
+        const subtotalElement = item.querySelector('.subtotal');
+        
+        if (select.value && input.value) {
+            const harga = parseInt(select.selectedOptions[0].getAttribute('data-harga'));
+            const jumlah = parseInt(input.value);
+            const subtotal = harga * jumlah;
+            subtotalElement.textContent = 'Rp ' + subtotal.toLocaleString('id-ID');
+            return subtotal;
+        }
+        subtotalElement.textContent = 'Rp 0';
+        return 0;
+    }
 
-// Initialize total on page load
-document.addEventListener('DOMContentLoaded', function() {
-    calculateTotal();
-});
+    function calculateAllTotals() {
+        let total = 0;
+        document.querySelectorAll('.pesanan-item').forEach(item => {
+            total += calculateSubtotal(item);
+        });
+        document.getElementById('total-keseluruhan').textContent = 'Rp ' + total.toLocaleString('id-ID');
+    }
+
+    function attachCalculationListeners(item) {
+        const select = item.querySelector('.menu-select');
+        const input = item.querySelector('.jumlah-input');
+        
+        select.addEventListener('change', calculateAllTotals);
+        input.addEventListener('input', calculateAllTotals);
+    }
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('.pesanan-item').forEach(item => {
+            attachCalculationListeners(item);
+        });
+        calculateAllTotals();
+    });
 </script>
 @endsection
